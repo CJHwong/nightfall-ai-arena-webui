@@ -1,7 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Transpile the local nightfall-ai-arena package
+  transpilePackages: ["nightfall-ai-arena"],
+
+  // Empty turbopack config to silence warnings
+  turbopack: {},
 };
 
 export default nextConfig;

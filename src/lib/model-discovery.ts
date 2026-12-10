@@ -185,17 +185,8 @@ function getOllamaDisplayName(modelName: string): string {
 /**
  * Fetch available models from Ollama API
  */
-export async function fetchOllamaModels(
-  baseUrl: string,
-): Promise<ConfiguredModel[]> {
-  // Normalize the base URL
-  const normalizedUrl = baseUrl.replace(/\/$/, "");
-
-  const response = await fetch(`${normalizedUrl}/api/tags`, {
-    headers: {
-      "Content-Type": "application/json",
-    },
-  });
+export async function fetchOllamaModels(): Promise<ConfiguredModel[]> {
+  const response = await fetch("/api/ollama/models");
 
   if (!response.ok) {
     const errorText = await response.text();

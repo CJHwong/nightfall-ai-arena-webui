@@ -267,7 +267,6 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
           provider: m.provider,
           model: m.model,
           apiKey: m.provider === "openai" ? apiKeys.openai : undefined,
-          baseUrl: m.provider === "ollama" ? apiKeys.ollamaBaseUrl : undefined,
         })),
         modelAssignment: config.modelAssignment,
         personaAssignment: effectivePersonaAssignment,

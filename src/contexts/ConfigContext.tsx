@@ -41,7 +41,6 @@ interface ConfigContextValue {
   // API Keys
   apiKeys: StoredApiKeys;
   setOpenAIKey: (key: string) => void;
-  setOllamaBaseUrl: (url: string) => void;
   clearApiKeys: () => void;
   hasRequiredKeys: boolean;
 
@@ -110,44 +109,39 @@ export function ConfigProvider({ children }: { children: React.ReactNode }) {
 
   // Load from localStorage on mount
   useEffect(() => {
-    const storedKeys = getStoredApiKeys();
-    const storedSettings = getStoredGameSettings();
-    const storedModelConfig = getStoredModelConfig();
-    const storedPersonaConfig = getStoredPersonaConfig();
+    const frame = requestAnimationFrame(() => {
+      const storedKeys = getStoredApiKeys();
+      const storedSettings = getStoredGameSettings();
+      const storedModelConfig = getStoredModelConfig();
+      const storedPersonaConfig = getStoredPersonaConfig();
 
-    setApiKeys(storedKeys);
-    if (storedSettings) {
-      // Ensure personaAssignment has a valid value (migrate "none" to "random")
-      const personaAssignment =
-        storedSettings.personaAssignment &&
-        storedSettings.personaAssignment !== "none"
-          ? storedSettings.personaAssignment
-          : "random";
-      setSettings({ ...defaultSettings, ...storedSettings, personaAssignment });
-    }
-    if (storedModelConfig?.models && storedModelConfig.models.length > 0) {
-      setConfiguredModels(storedModelConfig.models);
-    }
-    if (
-      storedPersonaConfig?.personas &&
-      storedPersonaConfig.personas.length > 0
-    ) {
-      setConfiguredPersonas(storedPersonaConfig.personas);
-    }
-    setIsLoaded(true);
+      setApiKeys(storedKeys);
+      if (storedSettings) {
+        // Ensure personaAssignment has a valid value (migrate "none" to "random")
+        const personaAssignment =
+          storedSettings.personaAssignment &&
+          storedSettings.personaAssignment !== "none"
+            ? storedSettings.personaAssignment
+            : "random";
+        setSettings({ ...defaultSettings, ...storedSettings, personaAssignment });
+      }
+      if (storedModelConfig?.models && storedModelConfig.models.length > 0) {
+        setConfiguredModels(storedModelConfig.models);
+      }
+      if (
+        storedPersonaConfig?.personas &&
+        storedPersonaConfig.personas.length > 0
+      ) {
+        setConfiguredPersonas(storedPersonaConfig.personas);
+      }
+      setIsLoaded(true);
+    });
+    return () => cancelAnimationFrame(frame);
   }, []);
 
   const setOpenAIKey = useCallback((key: string) => {
     setApiKeys((prev) => {
       const updated = { ...prev, openai: key || undefined };
-      setStoredApiKeys(updated);
-      return updated;
-    });
-  }, []);
-
-  const setOllamaBaseUrl = useCallback((url: string) => {
-    setApiKeys((prev) => {
-      const updated = { ...prev, ollamaBaseUrl: url || undefined };
       setStoredApiKeys(updated);
       return updated;
     });
@@ -186,8 +180,7 @@ export function ConfigProvider({ children }: { children: React.ReactNode }) {
           }
           fetchedModels = await fetchOpenAIModels(apiKeys.openai);
         } else {
-          const baseUrl = apiKeys.ollamaBaseUrl || "http://localhost:11434";
-          fetchedModels = await fetchOllamaModels(baseUrl);
+          fetchedModels = await fetchOllamaModels();
         }
 
         // Merge with existing models: keep existing enabled state, add new ones
@@ -234,7 +227,7 @@ export function ConfigProvider({ children }: { children: React.ReactNode }) {
         setIsFetchingModels((prev) => ({ ...prev, [provider]: false }));
       }
     },
-    [apiKeys.openai, apiKeys.ollamaBaseUrl],
+    [apiKeys.openai],
   );
 
   const addCustomModel = useCallback(
@@ -350,7 +343,6 @@ export function ConfigProvider({ children }: { children: React.ReactNode }) {
       value={{
         apiKeys,
         setOpenAIKey,
-        setOllamaBaseUrl,
         clearApiKeys,
         hasRequiredKeys,
         settings,

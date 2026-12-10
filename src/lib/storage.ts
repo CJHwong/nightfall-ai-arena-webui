@@ -12,7 +12,6 @@ const STORAGE_KEYS = {
 
 export interface StoredApiKeys {
   openai?: string;
-  ollamaBaseUrl?: string;
 }
 
 export interface StoredGameSettings {

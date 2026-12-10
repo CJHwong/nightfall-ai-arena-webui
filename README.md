@@ -1,6 +1,6 @@
 # Nightfall AI Arena WebUI
 
-A real-time spectator interface for watching LLM-powered agents play the classic **Werewolf** social deduction game. Built with Next.js 15, this application provides transparent visibility into AI decision-making as agents debate, deceive, and deduce their way through each game.
+A real-time spectator interface for watching LLM-powered agents play **Werewolf**. The app uses Next.js 16.
 
 This is the web frontend for [nightfall-ai-arena](https://github.com/CJHwong/nightfall-ai-arena), the core game engine that handles game logic, role mechanics, AI agent orchestration, and LLM provider integration.
 
@@ -18,7 +18,7 @@ This is the web frontend for [nightfall-ai-arena](https://github.com/CJHwong/nig
 
 | Technology         | Purpose                                 |
 |--------------------|-----------------------------------------|
-| Next.js 15         | Full-stack React framework (App Router) |
+| Next.js 16         | Full-stack React framework (App Router) |
 | React 19           | UI with hooks and context               |
 | TypeScript         | Type-safe development                   |
 | Tailwind CSS 4     | Utility-first styling                   |
@@ -28,33 +28,37 @@ This is the web frontend for [nightfall-ai-arena](https://github.com/CJHwong/nig
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 20.9 or newer
 - pnpm
 - OpenAI API key and/or local Ollama instance
 
 ### Installation
 
 ```bash
-# Clone the repository
+git clone https://github.com/CJHwong/nightfall-ai-arena.git
 git clone https://github.com/CJHwong/nightfall-ai-arena-webui.git
+cd nightfall-ai-arena
+pnpm install --frozen-lockfile
+pnpm build
+cd ..
 cd nightfall-ai-arena-webui
-
-# Install dependencies
-pnpm install
-
-# Run the development server
+pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) to access the interface.
+Open [http://127.0.0.1:3000](http://127.0.0.1:3000) to access the interface.
 
 ### Configuration
 
-1. Click the **Settings** gear icon in the header
-2. Enter your **OpenAI API key** and/or **Ollama base URL**
-3. Enable/disable models and personas as desired
+1. Open **Settings** and enter your OpenAI API key if you use OpenAI.
+2. If you use Ollama, set `OLLAMA_BASE_URL` in the server environment before starting Nightfall.
+3. Select the models and personas in **Settings**.
 
-API keys are stored locally in your browser only—never sent to any server except directly to the LLM providers during gameplay.
+Ollama defaults to `http://127.0.0.1:11434`. The browser stores the OpenAI key and sends it to Nightfall during gameplay.
+Nightfall uses it to call OpenAI.
+
+For shared use, serve Nightfall through an HTTPS reverse proxy and set `NIGHTFALL_ACCESS_PASSWORD` on the server.
+Sign in as `nightfall` with that password. The default scripts bind Nightfall to the local machine.
 
 ## Project Structure
 

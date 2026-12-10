@@ -83,7 +83,6 @@ export function GameSetup() {
 
   // Update player names when count or locale changes
   // This effect intentionally syncs derived state with user-editable state
-  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     const localeChanged = prevLocaleRef.current !== settings.locale;
     prevLocaleRef.current = settings.locale;
@@ -106,7 +105,6 @@ export function GameSetup() {
       });
     }
   }, [settings.playerCount, settings.locale]);
-  /* eslint-enable react-hooks/set-state-in-effect */
 
   const handleStartGame = async () => {
     const validation = validateConfig();

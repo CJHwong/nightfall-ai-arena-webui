@@ -5,6 +5,7 @@ import {
   type LLMProviderConfig,
   type GameEvent,
 } from "nightfall-ai-arena";
+import { ollamaBaseUrl } from "@/lib/server-ollama";
 
 // Define persona types inline since they're not exported from the main package
 interface Persona {
@@ -23,11 +24,18 @@ type PersonaAssignmentConfig =
 const activeSessions = new Map<string, AbortController>();
 
 export async function POST(request: NextRequest) {
+  const contentType = request.headers.get("content-type")?.split(";", 1)[0];
+  if (contentType !== "application/json") {
+    return Response.json(
+      { error: "Expected application/json" },
+      { status: 415 },
+    );
+  }
   const body = await request.json();
   const { action, sessionId, config } = body;
 
   if (action === "start") {
-    return startGame(config, sessionId);
+    return startGame(config, sessionId, request.signal);
   } else if (action === "stop") {
     return stopGame(sessionId);
   }
@@ -46,7 +54,6 @@ async function startGame(
       provider: "openai" | "ollama";
       model: string;
       apiKey?: string;
-      baseUrl?: string;
     }>;
     modelAssignment: "random" | "round-robin" | "teams";
     personaAssignment?: "none" | "random" | "round-robin";
@@ -59,9 +66,16 @@ async function startGame(
     }>;
   },
   sessionId: string,
+  requestSignal: AbortSignal,
 ) {
-  // Create abort controller for this session
+  if (activeSessions.has(sessionId)) {
+    return Response.json(
+      { error: "Session is already active" },
+      { status: 409 },
+    );
+  }
   const abortController = new AbortController();
+  const signal = AbortSignal.any([abortController.signal, requestSignal]);
   activeSessions.set(sessionId, abortController);
 
   // Create the stream
@@ -97,7 +111,7 @@ async function startGame(
             return {
               type: "ollama" as const,
               model: m.model,
-              baseUrl: m.baseUrl || "http://localhost:11434",
+              baseUrl: ollamaBaseUrl(),
             };
           }
         });
@@ -134,6 +148,7 @@ async function startGame(
         // Create engine
         const engine = createGameEngine({
           config: gameConfig,
+          signal,
           playerNames: config.playerNames.slice(0, config.playerCount),
           modelAssignment: {
             type: config.modelAssignment,
@@ -187,6 +202,7 @@ async function startGame(
           controller.close();
         }
       } catch (error) {
+        if (signal.aborted) return;
         console.error("Game error:", error);
         safeEnqueue(
           controller,
@@ -197,13 +213,17 @@ async function startGame(
             },
           })}\n\n`,
         );
+      } finally {
         if (!controllerClosed) {
           controllerClosed = true;
           controller.close();
         }
-      } finally {
         activeSessions.delete(sessionId);
       }
+    },
+    cancel() {
+      controllerClosed = true;
+      abortController.abort();
     },
   });
 
@@ -220,7 +240,6 @@ async function stopGame(sessionId: string) {
   const abortController = activeSessions.get(sessionId);
   if (abortController) {
     abortController.abort();
-    activeSessions.delete(sessionId);
     return Response.json({ success: true });
   }
   return Response.json({ error: "Session not found" }, { status: 404 });

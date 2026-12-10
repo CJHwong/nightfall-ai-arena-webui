@@ -36,7 +36,6 @@ export function SettingsPanel({ isOpen, onClose }: SettingsPanelProps) {
   const {
     apiKeys,
     setOpenAIKey,
-    setOllamaBaseUrl,
     clearApiKeys,
     configuredModels,
     isFetchingModels,
@@ -54,9 +53,6 @@ export function SettingsPanel({ isOpen, onClose }: SettingsPanelProps) {
   const [activeTab, setActiveTab] = useState<TabType>("api");
   const [showOpenAIKey, setShowOpenAIKey] = useState(false);
   const [openaiInput, setOpenaiInput] = useState(apiKeys.openai || "");
-  const [ollamaInput, setOllamaInput] = useState(
-    apiKeys.ollamaBaseUrl || "http://localhost:11434",
-  );
   const [saved, setSaved] = useState(false);
 
   // Custom model form state
@@ -77,7 +73,6 @@ export function SettingsPanel({ isOpen, onClose }: SettingsPanelProps) {
 
   const handleSave = () => {
     setOpenAIKey(openaiInput);
-    setOllamaBaseUrl(ollamaInput);
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   };
@@ -85,7 +80,6 @@ export function SettingsPanel({ isOpen, onClose }: SettingsPanelProps) {
   const handleClear = () => {
     clearApiKeys();
     setOpenaiInput("");
-    setOllamaInput("http://localhost:11434");
   };
 
   const handleFetchModels = async (provider: "openai" | "ollama") => {
@@ -325,16 +319,9 @@ export function SettingsPanel({ isOpen, onClose }: SettingsPanelProps) {
 
               {/* Ollama Base URL */}
               <div className="flex flex-col gap-2">
-                <label className="text-sm font-medium text-[var(--text-secondary)]">
+                <p className="text-sm font-medium text-[var(--text-secondary)]">
                   {t.settings.ollamaUrl}
-                </label>
-                <input
-                  type="text"
-                  value={ollamaInput}
-                  onChange={(e) => setOllamaInput(e.target.value)}
-                  placeholder="http://localhost:11434"
-                  className="w-full px-4 py-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)] placeholder:text-[var(--text-placeholder)] focus:outline-none focus:border-[var(--orange-primary)] transition-colors"
-                />
+                </p>
                 <p className="text-xs text-[var(--text-disabled)]">
                   {t.settings.ollamaUrlHint}
                 </p>

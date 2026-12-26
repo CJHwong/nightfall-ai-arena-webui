@@ -51,6 +51,7 @@ export function GameSetup() {
     settings,
     updateSettings,
     hasRequiredKeys,
+    selection,
     validateConfig,
     apiKeys,
     getEnabledModels,
@@ -117,24 +118,13 @@ export function GameSetup() {
     setError(null);
 
     try {
-      // Build model configs
-      const selectedModelConfigs = settings.selectedModels.map((modelId) => {
-        const model = enabledModels.find((m) => m.model === modelId);
-        return {
-          id: modelId,
-          name: model?.name || modelId,
-          provider: model?.provider || ("openai" as const),
-          model: modelId,
-        };
-      });
-
       const config: GameSetupConfig = {
         locale: settings.locale,
         playerCount: settings.playerCount,
         playerNames,
         roleDistribution: settings.roleDistribution,
         discussionRounds: settings.discussionRounds,
-        models: selectedModelConfigs,
+        models: selection.models,
         modelAssignment: settings.modelAssignment,
       };
 
@@ -148,7 +138,7 @@ export function GameSetup() {
   const toggleModel = (modelId: string) => {
     const current = settings.selectedModels || [];
     if (current.includes(modelId)) {
-      if (current.length > 1) {
+      if (current.length > 1 || selection.unavailable.includes(modelId)) {
         updateSettings({
           selectedModels: current.filter((m) => m !== modelId),
         });
@@ -453,15 +443,16 @@ export function GameSetup() {
                 ) : (
                   enabledModels.map((model) => {
                     const isSelected = settings.selectedModels?.includes(
-                      model.model,
+                      model.id,
                     );
                     const isOpenAI = model.provider === "openai";
                     const needsKey = isOpenAI && !apiKeys.openai;
                     return (
                       <button
                         key={model.id}
-                        onClick={() => !needsKey && toggleModel(model.model)}
-                        disabled={needsKey}
+                        onClick={() => toggleModel(model.id)}
+                        aria-pressed={isSelected}
+                        disabled={needsKey && !isSelected}
                         className={`flex items-center justify-between p-2 rounded-lg border transition-all ${
                           isSelected
                             ? "bg-[var(--purple-tint)] border-[var(--purple-primary)]"
@@ -496,6 +487,23 @@ export function GameSetup() {
                   })
                 )}
               </div>
+              {selection.unavailable.length > 0 && (
+                <div
+                  role="alert"
+                  className="mt-2 text-xs text-[var(--red-error)]"
+                >
+                  <p>{t.setup.unavailableModels}</p>
+                  {selection.unavailable.map((id) => (
+                    <button
+                      key={id}
+                      onClick={() => toggleModel(id)}
+                      className="block break-all underline py-1"
+                    >
+                      {t.modelManagement.remove} {id.replace(/^legacy:/, "")}
+                    </button>
+                  ))}
+                </div>
+              )}
               {!hasRequiredKeys && (
                 <p className="mt-2 text-[10px] text-[var(--red-error)]">
                   {t.setup.setupKeysHint}
@@ -626,7 +634,12 @@ export function GameSetup() {
             {/* Start Button */}
             <button
               onClick={handleStartGame}
-              disabled={!hasRequiredKeys || isStarting || !rolesMatch}
+              disabled={
+                !selection.models.length ||
+                !hasRequiredKeys ||
+                isStarting ||
+                !rolesMatch
+              }
               className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-gradient-to-br from-[var(--orange-primary)] to-[var(--orange-light)] text-white font-semibold text-sm shadow-[0_0_20px_#FF5C0040] hover:shadow-[0_0_30px_#FF5C0060] disabled:opacity-50 disabled:cursor-not-allowed transition-all"
             >
               {isStarting ? (

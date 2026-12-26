@@ -51,6 +51,7 @@ export interface UITranslations {
     gameSettingsTitle: string;
     configureModelsHint: string;
     setupKeysHint: string;
+    unavailableModels: string;
     personasCanRepeat: string;
   };
 
@@ -474,6 +475,8 @@ export const translations: Record<Locale, UITranslations> = {
       gameSettingsTitle: "Game Settings",
       configureModelsHint: "Configure models in settings",
       setupKeysHint: "Configure API keys",
+      unavailableModels:
+        "A model is unavailable or its provider is unknown. Re-enable it or remove it and choose a model.",
       personasCanRepeat: "personas (can repeat)",
     },
 
@@ -879,6 +882,8 @@ export const translations: Record<Locale, UITranslations> = {
       gameSettingsTitle: "遊戲設定",
       configureModelsHint: "請在設定中配置模型",
       setupKeysHint: "請設定 API 金鑰",
+      unavailableModels:
+        "模型無法使用或供應商不明。請重新啟用，或移除後重新選擇模型。",
       personasCanRepeat: "個人設（可重複使用）",
     },
 

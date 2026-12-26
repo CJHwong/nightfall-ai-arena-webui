@@ -32,6 +32,8 @@ import {
   createCustomModel,
 } from "@/lib/model-discovery";
 
+import { resolveModelSelection, storedModelIds } from "@/lib/model-selection";
+
 interface FetchingState {
   openai: boolean;
   ollama: boolean;
@@ -43,6 +45,7 @@ interface ConfigContextValue {
   setOpenAIKey: (key: string) => void;
   clearApiKeys: () => void;
   hasRequiredKeys: boolean;
+  selection: ReturnType<typeof resolveModelSelection>;
 
   // Game Settings
   settings: StoredGameSettings;
@@ -87,7 +90,8 @@ const defaultSettings: StoredGameSettings = {
     thief: 0,
     little_girl: 0,
   },
-  selectedModels: ["gpt-4o-mini"],
+  selectedModels: ["openai:gpt-4o-mini"],
+  providerQualifiedModels: true,
   modelAssignment: "random",
   personaAssignment: "random",
 };
@@ -123,9 +127,18 @@ export function ConfigProvider({ children }: { children: React.ReactNode }) {
           storedSettings.personaAssignment !== "none"
             ? storedSettings.personaAssignment
             : "random";
-        setSettings({ ...defaultSettings, ...storedSettings, personaAssignment });
+        setSettings({
+          ...defaultSettings,
+          ...storedSettings,
+          personaAssignment,
+          selectedModels: storedModelIds(
+            storedSettings.selectedModels,
+            storedSettings.providerQualifiedModels,
+          ),
+          providerQualifiedModels: true,
+        });
       }
-      if (storedModelConfig?.models && storedModelConfig.models.length > 0) {
+      if (Array.isArray(storedModelConfig?.models)) {
         setConfiguredModels(storedModelConfig.models);
       }
       if (
@@ -283,17 +296,13 @@ export function ConfigProvider({ children }: { children: React.ReactNode }) {
     return configuredPersonas.filter((p) => p.enabled);
   }, [configuredPersonas]);
 
-  // Check if we have required keys based on selected models
-  const hasRequiredKeys = useMemo(() => {
-    const selectedModels = settings.selectedModels || [];
-    const needsOpenAI = selectedModels.some((m) =>
-      configuredModels.find((cm) => cm.model === m && cm.provider === "openai"),
-    );
-
-    if (needsOpenAI && !apiKeys.openai) return false;
-    // Ollama doesn't require API key, just base URL (optional, defaults to localhost)
-    return true;
-  }, [settings.selectedModels, apiKeys, configuredModels]);
+  const selection = useMemo(
+    () => resolveModelSelection(settings.selectedModels, configuredModels),
+    [settings.selectedModels, configuredModels],
+  );
+  const hasRequiredKeys = !selection.models.some(
+    (m) => m.provider === "openai" && !apiKeys.openai,
+  );
 
   const validateConfig = useCallback(() => {
     const errors: string[] = [];
@@ -325,13 +334,17 @@ export function ConfigProvider({ children }: { children: React.ReactNode }) {
       errors.push("At least one model must be selected");
     }
 
+    if (selection.unavailable.length) {
+      errors.push(`Unavailable models: ${selection.unavailable.join(", ")}`);
+    }
+
     // Check API keys
     if (!hasRequiredKeys) {
       errors.push("Missing required API keys for selected models");
     }
 
     return { valid: errors.length === 0, errors };
-  }, [settings, hasRequiredKeys]);
+  }, [settings, hasRequiredKeys, selection]);
 
   // Don't render children until we've loaded from localStorage
   if (!isLoaded) {
@@ -345,6 +358,7 @@ export function ConfigProvider({ children }: { children: React.ReactNode }) {
         setOpenAIKey,
         clearApiKeys,
         hasRequiredKeys,
+        selection,
         settings,
         updateSettings,
         configuredModels,

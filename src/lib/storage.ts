@@ -21,6 +21,7 @@ export interface StoredGameSettings {
   selectedPreset?: string;
   roleDistribution: Record<RoleId, number>;
   selectedModels: string[];
+  providerQualifiedModels?: boolean;
   modelAssignment: "random" | "round-robin" | "teams";
   personaAssignment: "none" | "random" | "round-robin";
 }
